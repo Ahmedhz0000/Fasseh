@@ -1,0 +1,45 @@
+<div class="app-container">
+  <!-- Premium Header Nav Shell -->
+  <header class="app-header glass-panel" *ngIf="authService.currentUser$ | async as user">
+    <div class="header-content">
+      <div class="logo-area">
+        <div class="logo-icon-container">
+          <i class="fa-solid fa-microphone-lines logo-icon"></i>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">Fasseh</span>
+          <span class="logo-sub">فصيح</span>
+        </div>
+      </div>
+      
+      <nav class="nav-links">
+        <a class="nav-item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+          <i class="fa-solid fa-microphone-lines nav-icon"></i> Live Session
+        </a>
+        <a class="nav-item" routerLink="/history" routerLinkActive="active">
+          <i class="fa-solid fa-history nav-icon"></i> History
+        </a>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" (click)="toggleTheme()" [title]="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+          <i class="fa-solid" [class.fa-sun]="isDarkMode" [class.fa-moon]="!isDarkMode"></i>
+        </button>
+
+        <!-- User Profile / Logout -->
+        <div class="user-profile" (click)="onLogout()" title="Click to log out">
+          <span class="user-status-text">{{ user.displayName }}</span>
+          <div class="avatar">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- View Router Wrapper -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

@@ -1,0 +1,139 @@
+<div class="transcription-page animate-slide-up">
+  <!-- Top Session Header Controls -->
+  <section class="session-dashboard glass-panel">
+    <div class="dashboard-top">
+      <div class="session-info">
+        <div class="badge-wrapper">
+          <span class="status-badge" [class.connected]="isConnected" [class.recording]="isRecording">
+            <span class="pulse-dot"></span>
+            {{ isRecording ? (isConnected ? 'Recording — Live' : 'Connecting...') : 'Ready' }}
+          </span>
+          <span class="meeting-id-badge">
+            <i class="fa-solid fa-hashtag"></i> {{ meetingId }}
+          </span>
+        </div>
+        <h1 class="session-title">{{ meetingTitle }}</h1>
+      </div>
+
+      <div class="session-stats">
+        <div class="stat-box">
+          <span class="stat-label">Duration</span>
+          <span class="stat-value timer-font"><i class="fa-regular fa-clock"></i> {{ meetingDuration }}</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Captured Lines</span>
+          <span class="stat-value text-gradient">{{ transcriptLines.length }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Management Controls Row -->
+    <div class="dashboard-actions">
+      <!-- Session Switcher -->
+      <div class="action-group">
+        <label for="meetingSelect" class="control-label-text">Select Active Meeting:</label>
+        <select id="meetingSelect" class="form-select glass-input" [ngModel]="meetingId" (ngModelChange)="changeMeeting($event)" [disabled]="isEnding">
+          <option value="demo-meeting-1">demo-meeting-1 (Demo Default)</option>
+          <option *ngFor="let m of availableMeetings" [value]="m.id">{{ m.title }} (ID: {{ m.id }})</option>
+        </select>
+      </div>
+
+      <!-- Create Session Form -->
+      <form class="action-group inline-form" (submit)="onCreateMeetingSubmit(); $event.preventDefault()">
+        <input type="text" class="form-input glass-input" [(ngModel)]="newMeetingTitle" name="newMeetingTitle" placeholder="Start new session title..." required [disabled]="isEnding" />
+        <button type="submit" class="btn btn-primary btn-sm" [disabled]="isEnding">
+          <i class="fa-solid fa-plus"></i> Create
+        </button>
+      </form>
+
+      <!-- Primary Pipeline Actions -->
+      <div class="action-group pipeline-actions">
+        <!-- Start Recording Button -->
+        <button class="btn btn-start" *ngIf="!isRecording" (click)="startRecording()" [disabled]="isEnding" title="Start recording and connect to transcription pipeline">
+          <i class="fa-solid fa-circle rec-dot-icon"></i> Start Recording
+        </button>
+
+        <!-- Stop Recording Button -->
+        <button class="btn btn-stop" *ngIf="isRecording" (click)="stopRecording()" [disabled]="isEnding" title="Stop recording (transcript is preserved)">
+          <i class="fa-solid fa-stop"></i> Stop Recording
+        </button>
+
+        <button class="btn btn-secondary" (click)="insertMockSubtitle()" [disabled]="isEnding || !isRecording" title="Inject mock transcription segment">
+          <i class="fa-solid fa-vial"></i> Inject Mock
+        </button>
+        <button class="btn btn-danger" (click)="endActiveMeeting()" [disabled]="isEnding || !isRecording">
+          <i class="fa-solid" [class.fa-stop]="!isEnding" [class.fa-spinner]="isEnding" [class.fa-spin]="isEnding"></i>
+          {{ isEnding ? 'Summarizing...' : 'End Session' }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Transcript Scrolling Window -->
+  <section class="transcript-viewport glass-panel" #scrollContainer>
+    <div class="transcript-container">
+      
+      <!-- Idle/Pre-Recording State (before user clicks Start) -->
+      <div class="empty-state" *ngIf="!isRecording && transcriptLines.length === 0">
+        <div class="start-prompt-container">
+          <div class="orbital-ring ring-1"></div>
+          <div class="orbital-ring ring-2"></div>
+          <i class="fa-solid fa-microphone-lines start-prompt-icon"></i>
+        </div>
+        <h3>Ready to Begin</h3>
+        <p>Click <strong>Start Recording</strong> to connect to the transcription pipeline and begin capturing live audio.</p>
+        <p class="micro-notice" *ngIf="meetingId === 'demo-meeting-1'">Using Demo Default channel. Run your Python service with: <code class="code-highlight">python main.py --meeting-id 1</code></p>
+        <p class="micro-notice" *ngIf="meetingId !== 'demo-meeting-1'">Using Custom Channel: {{ meetingTitle }} (ID: {{ meetingId }}). Run your Python service with: <code class="code-highlight">python main.py --meeting-id {{ meetingId }}</code></p>
+      </div>
+
+      <!-- Recording Active — Waiting for speech -->
+      <div class="empty-state" *ngIf="isRecording && transcriptLines.length === 0">
+        <div class="pulse-wave-container recording-active">
+          <div class="wave wave1"></div>
+          <div class="wave wave2"></div>
+          <div class="wave wave3"></div>
+          <i class="fa-solid fa-microphone-lines mic-pulse-icon"></i>
+        </div>
+        <h3>Listening for speech...</h3>
+        <p>Recording is active. Speak clearly into your microphone. Transcription segments will appear here in real-time.</p>
+        <p class="micro-notice">Ensure your Python service is running: <code class="code-highlight">python main.py --meeting-id {{ meetingId === 'demo-meeting-1' ? '1' : meetingId }}</code></p>
+      </div>
+
+
+      <!-- Stopped Recording — Showing preserved transcript -->
+      <div class="empty-state transcript-stopped" *ngIf="!isRecording && transcriptLines.length > 0 && !isEnding">
+        <div class="stopped-badge">
+          <i class="fa-solid fa-pause-circle"></i> Recording Paused
+        </div>
+        <p>{{ transcriptLines.length }} line(s) captured. Click <strong>Start Recording</strong> to resume, or review the transcript below.</p>
+      </div>
+
+      <!-- Live Dialogue List -->
+      <div class="dialogue-list" *ngIf="transcriptLines.length > 0">
+        <div class="dialogue-bubble-wrapper animate-bubble" *ngFor="let line of transcriptLines; let i = index">
+          
+          <div class="dialogue-meta">
+            <span class="speaker-tag">
+              <i class="fa-solid fa-circle-user"></i> {{ line.speaker || 'Speaker 1' }}
+            </span>
+            <span class="time-tag">
+              {{ line.timestamp | date:'HH:mm:ss' }}
+            </span>
+            <span class="lang-tag" *ngIf="line.language">
+              {{ line.language | uppercase }}
+            </span>
+            <span class="confidence-tag" [class.high]="line.confidence && line.confidence >= 0.9" *ngIf="line.confidence">
+              <i class="fa-solid fa-circle-nodes"></i> {{ line.confidence | percent:'1.0-0' }} Match
+            </span>
+          </div>
+
+          <div class="dialogue-bubble">
+            <p class="dialogue-text">{{ line.text }}</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>

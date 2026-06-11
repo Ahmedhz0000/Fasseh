@@ -1,0 +1,14 @@
+# Python Speech Recognition Service — Faster-Whisper
+# Install with: pip install -r requirements.txt
+
+# Faster-Whisper — CTranslate2-based Whisper implementation
+faster-whisper==1.1.0
+
+# Audio capture from microphone
+sounddevice>=0.5.1
+
+# NumPy — let pip resolve the best precompiled binary wheel for Python 3.14
+numpy>=2.2.0
+
+# HTTP client
+requests>=2.32.3

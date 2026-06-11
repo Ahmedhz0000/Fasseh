@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 34px Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 17px Arial, sans-serif; fill: #475569; }
+      .actor { fill: #ffffff; stroke: #334155; stroke-width: 2; }
+      .actorText { font: 700 18px Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .system { fill: #eef6ff; stroke: #2563eb; stroke-width: 2.5; rx: 22; }
+      .systemTitle { font: 700 22px Arial, sans-serif; fill: #1e3a8a; text-anchor: middle; }
+      .usecase { fill: #ffffff; stroke: #2563eb; stroke-width: 2; }
+      .usecaseText { font: 600 15px Arial, sans-serif; fill: #0f172a; text-anchor: middle; dominant-baseline: middle; }
+      .external { fill: #fff7ed; stroke: #ea580c; stroke-width: 2; rx: 12; }
+      .externalText { font: 700 16px Arial, sans-serif; fill: #7c2d12; text-anchor: middle; }
+      .line { stroke: #475569; stroke-width: 2; fill: none; }
+      .dashed { stroke: #64748b; stroke-width: 2; stroke-dasharray: 7 6; fill: none; }
+      .note { font: 400 14px Arial, sans-serif; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1400" height="900"/>
+  <text class="title" x="700" y="58" text-anchor="middle">Utilisation Diagram - Meeting Transcription Platform</text>
+  <text class="subtitle" x="700" y="88" text-anchor="middle">Main user actions and external services involved in the application</text>
+
+  <rect class="system" x="300" y="130" width="820" height="660"/>
+  <text class="systemTitle" x="710" y="170">Real-Time Meeting Transcription Platform</text>
+
+  <!-- User actor -->
+  <circle class="actor" cx="120" cy="260" r="32"/>
+  <line class="line" x1="120" y1="292" x2="120" y2="390"/>
+  <line class="line" x1="62" y1="330" x2="178" y2="330"/>
+  <line class="line" x1="120" y1="390" x2="70" y2="465"/>
+  <line class="line" x1="120" y1="390" x2="170" y2="465"/>
+  <text class="actorText" x="120" y="505">User</text>
+  <text class="note" x="120" y="528" text-anchor="middle">Meeting participant</text>
+
+  <!-- Python service actor -->
+  <rect class="external" x="1155" y="255" width="180" height="90"/>
+  <text class="externalText" x="1245" y="290">Python Speech</text>
+  <text class="externalText" x="1245" y="315">Service</text>
+  <text class="note" x="1245" y="337" text-anchor="middle">Microphone + Whisper</text>
+
+  <!-- Ollama actor -->
+  <rect class="external" x="1155" y="615" width="180" height="80"/>
+  <text class="externalText" x="1245" y="650">Ollama</text>
+  <text class="externalText" x="1245" y="675">AI Service</text>
+
+  <!-- Use cases -->
+  <ellipse class="usecase" cx="505" cy="245" rx="125" ry="38"/>
+  <text class="usecaseText" x="505" y="245">Register Account</text>
+
+  <ellipse class="usecase" cx="505" cy="340" rx="125" ry="38"/>
+  <text class="usecaseText" x="505" y="340">Login</text>
+
+  <ellipse class="usecase" cx="505" cy="435" rx="125" ry="38"/>
+  <text class="usecaseText" x="505" y="435">Create Meeting</text>
+
+  <ellipse class="usecase" cx="505" cy="530" rx="125" ry="38"/>
+  <text class="usecaseText" x="505" y="530">Start Live Session</text>
+
+  <ellipse class="usecase" cx="505" cy="625" rx="125" ry="38"/>
+  <text class="usecaseText" x="505" y="625">View Live Transcript</text>
+
+  <ellipse class="usecase" cx="505" cy="720" rx="125" ry="38"/>
+  <text class="usecaseText" x="505" y="720">View History</text>
+
+  <ellipse class="usecase" cx="875" cy="245" rx="135" ry="38"/>
+  <text class="usecaseText" x="875" y="245">Store Transcript</text>
+
+  <ellipse class="usecase" cx="875" cy="340" rx="135" ry="38"/>
+  <text class="usecaseText" x="875" y="340">Broadcast via WebSocket</text>
+
+  <ellipse class="usecase" cx="875" cy="530" rx="135" ry="38"/>
+  <text class="usecaseText" x="875" y="530">End Meeting</text>
+
+  <ellipse class="usecase" cx="875" cy="625" rx="135" ry="38"/>
+  <text class="usecaseText" x="875" y="625">Generate Summary</text>
+
+  <ellipse class="usecase" cx="875" cy="720" rx="135" ry="38"/>
+  <text class="usecaseText" x="875" y="720">View Meeting Details</text>
+
+  <!-- Connections from user -->
+  <path class="line" d="M175 305 C245 270, 330 250, 380 245"/>
+  <path class="line" d="M180 338 C245 340, 325 340, 380 340"/>
+  <path class="line" d="M175 370 C245 395, 320 425, 380 435"/>
+  <path class="line" d="M170 410 C245 465, 320 515, 380 530"/>
+  <path class="line" d="M160 448 C245 535, 320 600, 380 625"/>
+  <path class="line" d="M145 480 C230 620, 315 700, 380 720"/>
+
+  <!-- External service connections -->
+  <path class="line" d="M1155 290 C1090 275, 1035 255, 1010 245"/>
+  <path class="line" d="M1155 315 C1090 325, 1035 338, 1010 340"/>
+  <path class="line" d="M1010 340 C1090 408, 1110 485, 1010 530"/>
+  <path class="dashed" d="M1010 625 C1090 625, 1120 650, 1155 655"/>
+
+  <!-- Internal relations -->
+  <path class="dashed" d="M630 530 C700 525, 725 530, 740 530"/>
+  <path class="dashed" d="M875 568 L875 587"/>
+  <path class="dashed" d="M875 663 L875 682"/>
+  <path class="dashed" d="M740 340 C680 395, 640 550, 630 625"/>
+
+  <text class="note" x="705" y="825" text-anchor="middle">The Python service captures speech and feeds transcript chunks to the backend; Ollama is optional for AI summaries.</text>
+</svg>

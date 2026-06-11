@@ -1,0 +1,89 @@
+<div class="auth-wrapper">
+  <div class="auth-card glass-panel animate-slide-up">
+    <!-- Brand Logo header -->
+    <div class="brand-header">
+      <div class="logo-icon-container">
+        <i class="fa-solid fa-microphone-lines logo-icon"></i>
+      </div>
+      <div class="logo-text">
+        <span class="logo-main">Fasseh</span>
+        <span class="logo-arabic">فصيح</span>
+      </div>
+      <p class="brand-tagline">Real-Time Translation & Meeting Intelligence</p>
+    </div>
+
+    <h2>Create Account</h2>
+    <p class="auth-subtitle">Sign up to transcribe, translate, and summarize meetings</p>
+
+    <!-- Error Alert banner -->
+    <div class="alert alert-danger" *ngIf="errorMessage">
+      <i class="fa-solid fa-circle-exclamation alert-icon"></i>
+      <p>{{ errorMessage }}</p>
+    </div>
+
+    <!-- Registration form -->
+    <form (submit)="onSubmit(); $event.preventDefault()" class="auth-form">
+      <div class="form-group">
+        <label for="displayName">Display Name</label>
+        <div class="input-wrapper">
+          <i class="fa-regular fa-user input-icon"></i>
+          <input 
+            type="text" 
+            id="displayName" 
+            [(ngModel)]="displayName" 
+            name="displayName" 
+            placeholder="John Doe" 
+            required 
+            class="glass-input" 
+            [disabled]="isLoading"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <div class="input-wrapper">
+          <i class="fa-regular fa-envelope input-icon"></i>
+          <input 
+            type="email" 
+            id="email" 
+            [(ngModel)]="email" 
+            name="email" 
+            placeholder="name@company.com" 
+            required 
+            class="glass-input" 
+            [disabled]="isLoading"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrapper">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input 
+            type="password" 
+            id="password" 
+            [(ngModel)]="password" 
+            name="password" 
+            placeholder="Min. 6 characters" 
+            required 
+            class="glass-input" 
+            [disabled]="isLoading"
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="isLoading">
+        <i class="fa-solid fa-user-plus" *ngIf="!isLoading"></i>
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="isLoading"></i>
+        {{ isLoading ? 'Creating account...' : 'Create Account' }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <span>Already have an account?</span>
+      <a routerLink="/login" class="auth-link">Sign In</a>
+    </div>
+  </div>
+</div>

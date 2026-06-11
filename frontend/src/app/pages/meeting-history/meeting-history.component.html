@@ -1,0 +1,80 @@
+<div class="history-page animate-slide-up">
+  <header class="page-header">
+    <h1 class="page-title text-gradient">Session Intelligence Archives</h1>
+    <p class="page-subtitle">Access chronological transcripts, key decisions, action items, and AI-powered summaries for all your recorded meeting sessions.</p>
+  </header>
+
+  <!-- Error Alerts -->
+  <div class="alert alert-danger glass-panel" *ngIf="errorMessage">
+    <i class="fa-solid fa-triangle-exclamation alert-icon"></i>
+    <div class="alert-content">
+      <h4>Connection Failure</h4>
+      <p>{{ errorMessage }}</p>
+    </div>
+    <button class="btn btn-sm btn-retry" (click)="fetchMeetings()">
+      <i class="fa-solid fa-rotate-right"></i> Retry
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-state glass-panel" *ngIf="isLoading && !errorMessage">
+    <div class="spinner-container">
+      <div class="double-bounce1"></div>
+      <div class="double-bounce2"></div>
+    </div>
+    <p>Retrieving session records from database...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state glass-panel" *ngIf="!isLoading && meetings.length === 0 && !errorMessage">
+    <div class="empty-icon-wrapper">
+      <i class="fa-solid fa-folder-open empty-icon"></i>
+    </div>
+    <h3>No meeting records found</h3>
+    <p>You haven't recorded any sessions yet. Navigate back to the Live Session page to capture real-time audio transcriptions.</p>
+    <a class="btn btn-primary" routerLink="/">
+      <i class="fa-solid fa-plus"></i> Start Live Session
+    </a>
+  </div>
+
+  <!-- Meetings List Grid -->
+  <div class="sessions-grid" *ngIf="!isLoading && meetings.length > 0 && !errorMessage">
+    <div class="session-card glass-panel glass-panel-interactive" *ngFor="let meeting of meetings">
+      <div class="card-header">
+        <span class="status-badge" [class.completed]="meeting.status === 'COMPLETED'">
+          <span class="pulse-dot" *ngIf="meeting.status === 'ACTIVE'"></span>
+          {{ meeting.status === 'ACTIVE' ? 'Active Stream' : 'Archived' }}
+        </span>
+        <span class="session-id">
+          <i class="fa-solid fa-hashtag"></i> {{ meeting.id }}
+        </span>
+      </div>
+
+      <div class="card-body">
+        <h3 class="session-title">{{ meeting.title }}</h3>
+        
+        <div class="metadata-rows">
+          <div class="meta-item">
+            <i class="fa-regular fa-calendar-days meta-icon"></i>
+            <span class="meta-text">{{ meeting.createdAt | date:'mediumDate' }} • {{ meeting.createdAt | date:'shortTime' }}</span>
+          </div>
+          <div class="meta-item">
+            <i class="fa-regular fa-clock meta-icon"></i>
+            <span class="meta-text timer-font">Duration: {{ getDuration(meeting) }}</span>
+          </div>
+          <div class="meta-item">
+            <i class="fa-solid fa-language meta-icon"></i>
+            <span class="meta-text">Detected Language: {{ meeting.language | uppercase }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <a class="btn btn-card-action" [class.btn-active]="meeting.status === 'ACTIVE'" [routerLink]="['/meetings', meeting.id]">
+          <i class="fa-solid" [class.fa-circle-play]="meeting.status === 'ACTIVE'" [class.fa-brain]="meeting.status !== 'ACTIVE'"></i>
+          {{ meeting.status === 'ACTIVE' ? 'Monitor Live Stream' : 'View Intelligence' }}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

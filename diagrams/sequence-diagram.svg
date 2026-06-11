@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1100" viewBox="0 0 1700 1100">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 34px Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 17px Arial, sans-serif; fill: #475569; }
+      .participant { fill: #ffffff; stroke: #2563eb; stroke-width: 2; rx: 10; }
+      .participantText { font: 700 16px Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .lifeline { stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 8 7; }
+      .msg { stroke: #334155; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .return { stroke: #64748b; stroke-width: 2; stroke-dasharray: 8 6; fill: none; marker-end: url(#arrowLight); }
+      .msgText { font: 600 14px Arial, sans-serif; fill: #0f172a; }
+      .box { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.8; rx: 10; }
+      .altBox { fill: #fff7ed; stroke: #f97316; stroke-width: 1.8; rx: 10; }
+      .boxText { font: 700 15px Arial, sans-serif; fill: #1e3a8a; }
+      .altText { font: 700 15px Arial, sans-serif; fill: #7c2d12; }
+      .note { font: 400 14px Arial, sans-serif; fill: #475569; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#334155"/>
+    </marker>
+    <marker id="arrowLight" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1700" height="1100"/>
+  <text class="title" x="850" y="55" text-anchor="middle">Sequence Diagram - Live Transcription and Summary Flow</text>
+  <text class="subtitle" x="850" y="86" text-anchor="middle">From user session creation to real-time transcript display and post-meeting summary generation</text>
+
+  <!-- Participants -->
+  <g>
+    <rect class="participant" x="55" y="130" width="155" height="58"/>
+    <text class="participantText" x="132.5" y="164">User</text>
+    <line class="lifeline" x1="132.5" y1="188" x2="132.5" y2="1030"/>
+  </g>
+  <g>
+    <rect class="participant" x="285" y="130" width="180" height="58"/>
+    <text class="participantText" x="375" y="164">Angular Frontend</text>
+    <line class="lifeline" x1="375" y1="188" x2="375" y2="1030"/>
+  </g>
+  <g>
+    <rect class="participant" x="555" y="130" width="195" height="58"/>
+    <text class="participantText" x="652.5" y="164">Spring Boot Backend</text>
+    <line class="lifeline" x1="652.5" y1="188" x2="652.5" y2="1030"/>
+  </g>
+  <g>
+    <rect class="participant" x="845" y="130" width="155" height="58"/>
+    <text class="participantText" x="922.5" y="164">Database</text>
+    <line class="lifeline" x1="922.5" y1="188" x2="922.5" y2="1030"/>
+  </g>
+  <g>
+    <rect class="participant" x="1085" y="130" width="170" height="58"/>
+    <text class="participantText" x="1170" y="164">WebSocket Broker</text>
+    <line class="lifeline" x1="1170" y1="188" x2="1170" y2="1030"/>
+  </g>
+  <g>
+    <rect class="participant" x="1320" y="130" width="185" height="58"/>
+    <text class="participantText" x="1412.5" y="156">Python Speech</text>
+    <text class="participantText" x="1412.5" y="176">Service</text>
+    <line class="lifeline" x1="1412.5" y1="188" x2="1412.5" y2="1030"/>
+  </g>
+  <g>
+    <rect class="participant" x="1550" y="130" width="120" height="58"/>
+    <text class="participantText" x="1610" y="164">Ollama</text>
+    <line class="lifeline" x1="1610" y1="188" x2="1610" y2="1030"/>
+  </g>
+
+  <!-- Authentication -->
+  <path class="msg" d="M132.5 230 L375 230"/>
+  <text class="msgText" x="170" y="218">Login or register</text>
+  <path class="msg" d="M375 265 L652.5 265"/>
+  <text class="msgText" x="405" y="253">POST /api/auth/login or /register</text>
+  <path class="return" d="M652.5 300 L375 300"/>
+  <text class="msgText" x="430" y="290">Return user session</text>
+
+  <!-- Meeting creation -->
+  <path class="msg" d="M132.5 360 L375 360"/>
+  <text class="msgText" x="170" y="348">Create meeting</text>
+  <path class="msg" d="M375 395 L652.5 395"/>
+  <text class="msgText" x="418" y="383">POST /api/meetings</text>
+  <path class="msg" d="M652.5 430 L922.5 430"/>
+  <text class="msgText" x="705" y="418">Save meeting</text>
+  <path class="return" d="M922.5 465 L652.5 465"/>
+  <text class="msgText" x="720" y="455">Meeting saved</text>
+  <path class="return" d="M652.5 500 L375 500"/>
+  <text class="msgText" x="435" y="490">Return meeting ID</text>
+
+  <!-- Start live session -->
+  <path class="msg" d="M132.5 560 L375 560"/>
+  <text class="msgText" x="170" y="548">Start live transcription</text>
+  <path class="msg" d="M375 595 L652.5 595"/>
+  <text class="msgText" x="420" y="583">Connect to /ws</text>
+  <path class="msg" d="M375 630 L1170 630"/>
+  <text class="msgText" x="550" y="618">Subscribe to /topic/transcript/{meetingId}</text>
+
+  <!-- Loop -->
+  <rect class="box" x="310" y="675" width="1240" height="210"/>
+  <text class="boxText" x="330" y="700">Loop: for each audio chunk</text>
+  <path class="msg" d="M1412.5 735 C1460 735, 1460 765, 1412.5 765"/>
+  <text class="msgText" x="1430" y="727">Capture microphone audio</text>
+  <path class="msg" d="M1412.5 785 C1460 785, 1460 815, 1412.5 815"/>
+  <text class="msgText" x="1430" y="777">Transcribe with Faster-Whisper</text>
+  <path class="msg" d="M1412.5 835 L652.5 835"/>
+  <text class="msgText" x="880" y="823">POST /api/ingest/transcript</text>
+  <path class="msg" d="M652.5 865 L922.5 865"/>
+  <text class="msgText" x="705" y="853">Save transcript line</text>
+  <path class="msg" d="M652.5 805 L1170 805"/>
+  <text class="msgText" x="770" y="793">Broadcast transcript chunk</text>
+  <path class="return" d="M1170 765 L375 765"/>
+  <text class="msgText" x="610" y="753">New live transcript message</text>
+  <path class="return" d="M375 720 L132.5 720"/>
+  <text class="msgText" x="170" y="710">Display subtitle</text>
+
+  <!-- Ending and summary -->
+  <path class="msg" d="M132.5 930 L375 930"/>
+  <text class="msgText" x="170" y="918">End meeting</text>
+  <path class="msg" d="M375 960 L652.5 960"/>
+  <text class="msgText" x="412" y="948">PATCH /api/meetings/{id}/end</text>
+  <path class="msg" d="M652.5 990 L922.5 990"/>
+  <text class="msgText" x="695" y="978">Mark completed + load transcript</text>
+
+  <rect class="altBox" x="595" y="1015" width="1040" height="60"/>
+  <text class="altText" x="615" y="1040">Alternative:</text>
+  <text class="note" x="710" y="1040">If Ollama is available, backend sends transcript to Ollama. Otherwise it generates a keyword-based fallback summary and saves it.</text>
+  <path class="msg" d="M652.5 1055 L1610 1055"/>
+  <path class="return" d="M1610 1070 L652.5 1070"/>
+</svg>

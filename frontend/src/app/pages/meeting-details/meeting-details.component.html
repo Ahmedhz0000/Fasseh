@@ -1,0 +1,234 @@
+<div class="details-page animate-slide-up" *ngIf="!errorMsg; else errorState">
+  
+  <!-- Back Navigation Header -->
+  <nav class="back-navigation">
+    <a routerLink="/history" class="btn-back">
+      <i class="fa-solid fa-arrow-left"></i> Back to Archives
+    </a>
+  </nav>
+
+  <!-- Loading State (Meeting Metadata) -->
+  <div class="loading-state glass-panel" *ngIf="isLoadingMeeting">
+    <div class="spinner-container">
+      <div class="double-bounce1"></div>
+      <div class="double-bounce2"></div>
+    </div>
+    <p>Loading session intelligence...</p>
+  </div>
+
+  <!-- Hero Header Panel -->
+  <section class="meeting-hero glass-panel" *ngIf="!isLoadingMeeting && meeting">
+    <div class="hero-main">
+      <div class="badge-wrapper">
+        <span class="status-badge" [class.completed]="meeting.status === 'COMPLETED'">
+          <span class="pulse-dot" *ngIf="meeting.status === 'ACTIVE'"></span>
+          {{ meeting.status === 'ACTIVE' ? 'Active Stream' : 'Completed' }}
+        </span>
+        <span class="meeting-id-badge">
+          <i class="fa-solid fa-hashtag"></i> ID: {{ meeting.id }}
+        </span>
+      </div>
+      <h1 class="meeting-title text-gradient">{{ meeting.title }}</h1>
+      <p class="meeting-date"><i class="fa-regular fa-calendar-check"></i> Recorded on {{ meeting.createdAt | date:'mediumDate' }} at {{ meeting.createdAt | date:'shortTime' }}</p>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-box">
+        <span class="stat-label">Total Duration</span>
+        <span class="stat-value timer-font"><i class="fa-regular fa-clock"></i> {{ getDuration() }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Captured Segments</span>
+        <span class="stat-value text-gradient-accent">{{ transcriptLines.length }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab Toggle Section -->
+  <nav class="details-tabs" *ngIf="!isLoadingMeeting && meeting">
+    <button class="tab-button" [class.active]="activeTab === 'summary'" (click)="switchTab('summary')">
+      <i class="fa-solid fa-brain tab-icon"></i> AI Meeting Intelligence
+    </button>
+    <button class="tab-button" [class.active]="activeTab === 'transcript'" (click)="switchTab('transcript')">
+      <i class="fa-solid fa-waveform-lines tab-icon"></i> Transcript Dialogue
+    </button>
+  </nav>
+
+  <!-- Main Viewport Content -->
+  <main class="details-content" *ngIf="!isLoadingMeeting && meeting">
+    
+    <!-- Tab 1: AI Summary intelligence -->
+    <div class="tab-content animate-fade-in" *ngIf="activeTab === 'summary'">
+      
+      <!-- Loading Summary -->
+      <div class="loading-state glass-panel" *ngIf="isLoadingSummary">
+        <div class="spinner-container">
+          <div class="double-bounce1"></div>
+          <div class="double-bounce2"></div>
+        </div>
+        <p>AI is assembling meeting intelligence summaries...</p>
+      </div>
+
+      <!-- Summary Not Generated (Meeting is Active) -->
+      <div class="empty-state glass-panel" *ngIf="!isLoadingSummary && summaryError">
+        <div class="empty-icon-wrapper warning-icon-wrapper">
+          <i class="fa-solid fa-microphone-slash empty-icon"></i>
+        </div>
+        <h3>Summary Pending</h3>
+        <p>This meeting is currently active. The AI-powered summary, key decisions, action items, risks, and next steps will be generated immediately once you end the session.</p>
+        <a class="btn btn-primary" routerLink="/">
+          <i class="fa-solid fa-microphone-lines"></i> Open Active Session
+        </a>
+      </div>
+
+      <!-- Generated Summary Intelligence Dashboard -->
+      <div class="summary-dashboard" *ngIf="!isLoadingSummary && !summaryError && summary">
+        
+        <!-- Executive Summary -->
+        <section class="summary-card glass-panel exec-summary">
+          <div class="card-title-bar gradient-bar">
+            <h3><i class="fa-solid fa-quote-left text-gradient-accent"></i> Executive Summary</h3>
+          </div>
+          <p class="summary-text-block">{{ summary.summaryText }}</p>
+        </section>
+
+        <!-- Structured Intelligence Grid -->
+        <div class="intelligence-grid">
+          
+          <!-- Key Decisions -->
+          <section class="summary-card glass-panel decisions-card">
+            <div class="card-title-bar">
+              <h3 class="success-heading"><i class="fa-solid fa-circle-check"></i> Key Decisions</h3>
+            </div>
+            <ul class="bullet-list" *ngIf="parseBullets(summary.keyDecisions).length > 0; else noDecisions">
+              <li class="bullet-item" *ngFor="let item of parseBullets(summary.keyDecisions)">
+                <i class="fa-solid fa-check list-bullet-icon success-icon"></i>
+                <span class="bullet-text">{{ item }}</span>
+              </li>
+            </ul>
+            <ng-template #noDecisions>
+              <p class="no-data-text">No key decisions were recorded during this session.</p>
+            </ng-template>
+          </section>
+
+          <!-- Action Items -->
+          <section class="summary-card glass-panel actions-card">
+            <div class="card-title-bar">
+              <h3 class="primary-heading"><i class="fa-solid fa-circle-check"></i> Action Items</h3>
+            </div>
+            <ul class="bullet-list" *ngIf="parseBullets(summary.actionItems).length > 0; else noActions">
+              <li class="bullet-item checkbox-style" *ngFor="let item of parseBullets(summary.actionItems)">
+                <i class="fa-regular fa-square list-bullet-icon primary-icon"></i>
+                <span class="bullet-text">{{ item }}</span>
+              </li>
+            </ul>
+            <ng-template #noActions>
+              <p class="no-data-text">No pending action items were identified.</p>
+            </ng-template>
+          </section>
+
+          <!-- Risks & Concerns -->
+          <section class="summary-card glass-panel risks-card">
+            <div class="card-title-bar">
+              <h3 class="danger-heading"><i class="fa-solid fa-triangle-exclamation"></i> Risks & Blockers</h3>
+            </div>
+            <ul class="bullet-list" *ngIf="parseBullets(summary.risks).length > 0; else noRisks">
+              <li class="bullet-item" *ngFor="let item of parseBullets(summary.risks)">
+                <i class="fa-solid fa-exclamation list-bullet-icon danger-icon"></i>
+                <span class="bullet-text">{{ item }}</span>
+              </li>
+            </ul>
+            <ng-template #noRisks>
+              <p class="no-data-text">No potential risks or blockages were noted.</p>
+            </ng-template>
+          </section>
+
+          <!-- Next Steps -->
+          <section class="summary-card glass-panel next-steps-card">
+            <div class="card-title-bar">
+              <h3 class="info-heading"><i class="fa-solid fa-circle-arrow-right"></i> Next Steps</h3>
+            </div>
+            <ul class="bullet-list" *ngIf="parseBullets(summary.nextSteps).length > 0; else noSteps">
+              <li class="bullet-item" *ngFor="let item of parseBullets(summary.nextSteps)">
+                <i class="fa-solid fa-arrow-right list-bullet-icon info-icon"></i>
+                <span class="bullet-text">{{ item }}</span>
+              </li>
+            </ul>
+            <ng-template #noSteps>
+              <p class="no-data-text">No next steps were outlined.</p>
+            </ng-template>
+          </section>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Tab 2: Transcript Dialogue List -->
+    <div class="tab-content animate-fade-in" *ngIf="activeTab === 'transcript'">
+      
+      <!-- Loading Transcript -->
+      <div class="loading-state glass-panel" *ngIf="isLoadingTranscript">
+        <div class="spinner-container">
+          <div class="double-bounce1"></div>
+          <div class="double-bounce2"></div>
+        </div>
+        <p>Loading dialogue script...</p>
+      </div>
+
+      <!-- Empty Transcript State -->
+      <div class="empty-state glass-panel" *ngIf="!isLoadingTranscript && transcriptLines.length === 0">
+        <div class="empty-icon-wrapper">
+          <i class="fa-solid fa-comment-slash empty-icon"></i>
+        </div>
+        <h3>Transcript is empty</h3>
+        <p>No audio files or speech text were captured during this meeting session.</p>
+      </div>
+
+      <!-- Dialogue Timeline -->
+      <div class="dialogue-list-viewport glass-panel" *ngIf="!isLoadingTranscript && transcriptLines.length > 0">
+        <div class="dialogue-list">
+          <div class="dialogue-bubble-wrapper" *ngFor="let line of transcriptLines">
+            
+            <div class="dialogue-meta">
+              <span class="speaker-tag">
+                <i class="fa-solid fa-circle-user"></i> {{ line.speaker || 'Speaker 1' }}
+              </span>
+              <span class="time-tag">
+                {{ line.timestamp | date:'HH:mm:ss' }}
+              </span>
+              <span class="lang-tag" *ngIf="line.language">
+                {{ line.language | uppercase }}
+              </span>
+              <span class="confidence-tag" [class.high]="line.confidence && line.confidence >= 0.9" *ngIf="line.confidence">
+                <i class="fa-solid fa-circle-nodes"></i> {{ line.confidence | percent:'1.0-0' }} Match
+              </span>
+            </div>
+
+            <div class="dialogue-bubble">
+              <p class="dialogue-text">{{ line.text }}</p>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<!-- Error Route Fallback -->
+<ng-template #errorState>
+  <div class="alert alert-danger glass-panel history-page">
+    <i class="fa-solid fa-triangle-exclamation alert-icon"></i>
+    <div class="alert-content">
+      <h4>System Error</h4>
+      <p>{{ errorMsg }}</p>
+    </div>
+    <a class="btn btn-sm btn-retry" routerLink="/history">
+      <i class="fa-solid fa-arrow-left"></i> Back to Archives
+    </a>
+  </div>
+</ng-template>
