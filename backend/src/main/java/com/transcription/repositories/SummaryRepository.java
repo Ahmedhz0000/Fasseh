@@ -13,4 +13,5 @@ import java.util.Optional;
 @Repository
 public interface SummaryRepository extends JpaRepository<Summary, Long> {
     Optional<Summary> findByMeetingId(Long meetingId);
+    void deleteByMeetingId(Long meetingId);
 }

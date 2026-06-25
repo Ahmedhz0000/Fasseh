@@ -55,4 +55,18 @@ export class MeetingHistoryComponent implements OnInit {
     const secs = (diffSecs % 60).toString().padStart(2, '0');
     return `${hrs}:${mins}:${secs}`;
   }
+
+  deleteMeeting(id: number): void {
+    if (confirm('Are you sure you want to delete this meeting? This action cannot be undone.')) {
+      this.meetingService.deleteMeeting(id).subscribe({
+        next: () => {
+          this.meetings = this.meetings.filter(m => m.id !== id);
+        },
+        error: (err) => {
+          console.error('[MeetingHistory] Error deleting meeting', err);
+          alert('Failed to delete the meeting.');
+        }
+      });
+    }
+  }
 }

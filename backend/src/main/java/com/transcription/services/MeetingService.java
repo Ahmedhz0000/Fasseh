@@ -3,6 +3,8 @@ package com.transcription.services;
 import com.transcription.models.Meeting;
 import com.transcription.models.User;
 import com.transcription.repositories.MeetingRepository;
+import com.transcription.repositories.SummaryRepository;
+import com.transcription.repositories.TranscriptLineRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * MeetingService.
@@ -22,10 +25,17 @@ public class MeetingService {
 
     private final MeetingRepository meetingRepository;
     private final SummaryService summaryService;
+    private final SummaryRepository summaryRepository;
+    private final TranscriptLineRepository transcriptLineRepository;
 
-    public MeetingService(MeetingRepository meetingRepository, SummaryService summaryService) {
+    public MeetingService(MeetingRepository meetingRepository, 
+                          SummaryService summaryService,
+                          SummaryRepository summaryRepository,
+                          TranscriptLineRepository transcriptLineRepository) {
         this.meetingRepository = meetingRepository;
         this.summaryService = summaryService;
+        this.summaryRepository = summaryRepository;
+        this.transcriptLineRepository = transcriptLineRepository;
     }
 
     @Transactional
@@ -61,14 +71,28 @@ public class MeetingService {
             log.info("Meeting {} marked as completed.", id);
             Meeting savedMeeting = meetingRepository.save(meeting);
 
-            // Trigger summary generation
-            try {
-                summaryService.generateSummaryForMeeting(id);
-            } catch (Exception e) {
-                log.error("Failed to generate summary for meeting " + id, e);
-            }
+            // Trigger summary generation asynchronously to unblock the API response immediately
+            CompletableFuture.runAsync(() -> {
+                try {
+                    summaryService.generateSummaryForMeeting(id);
+                } catch (Exception e) {
+                    log.error("Failed to generate summary for meeting " + id, e);
+                }
+            });
 
             return savedMeeting;
         });
+    }
+
+    @Transactional
+    public boolean deleteMeeting(Long id) {
+        if (meetingRepository.existsById(id)) {
+            summaryRepository.deleteByMeetingId(id);
+            transcriptLineRepository.deleteByMeetingId(id);
+            meetingRepository.deleteById(id);
+            log.info("Meeting {} and its associated data deleted.", id);
+            return true;
+        }
+        return false;
     }
 }

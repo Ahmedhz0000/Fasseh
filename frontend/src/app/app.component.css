@@ -30,44 +30,36 @@
   gap: 12px;
 }
 
-.logo-icon-container {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--grad-primary);
+.brand-logo-icon {
+  height: 52px;          /* original size, matching previous .brand-logo */
+  width: auto;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+  order: 0;
+}
+
+.brand-logo-text {
+  height: 52px;          /* match icon height for consistent block */
+  width: auto;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+  order: 1;
+  margin-left: -4px; /* keep close to icon */
+}
+
+.logo-area {
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-glow-sm);
+  gap: 8px;
+  justify-content: flex-start; /* always left */
 }
 
-.logo-icon {
-  font-size: 20px;
-  color: #fff;
+.brand-logo-icon:hover {
+  transform: scale(1.05);
 }
 
-.logo-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.logo-main {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: 1.5px;
-  background: var(--grad-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.logo-sub {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  margin-top: -3px;
+.brand-logo-text:hover {
+  transform: scale(1.02);
 }
 
 .nav-links {
@@ -195,6 +187,16 @@
   padding: 40px 24px;
   display: flex;
   flex-direction: column;
+}
+
+.app-footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--glass-border);
+  background: rgba(0, 0, 0, 0.1);
+  margin-top: auto; /* Push to the bottom */
 }
 
 @media (max-width: 768px) {

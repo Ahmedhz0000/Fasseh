@@ -189,7 +189,8 @@
       <!-- Dialogue Timeline -->
       <div class="dialogue-list-viewport glass-panel" *ngIf="!isLoadingTranscript && transcriptLines.length > 0">
         <div class="dialogue-list">
-          <div class="dialogue-bubble-wrapper" *ngFor="let line of transcriptLines">
+          <div class="dialogue-bubble-wrapper" *ngFor="let line of transcriptLines"
+               [ngClass]="{'chat-left': line.speaker === 'Speaker 1', 'chat-right': line.speaker === 'Speaker 2'}">
             
             <div class="dialogue-meta">
               <span class="speaker-tag">

@@ -47,6 +47,11 @@ app:
   ollama:
     url: http://localhost:11434
     model: llama3
+  jwt:
+    secret: "9a4f2c8d3b7a1e5f8c6d2b4a1f3e5c7a9f0e2d4b6c8a0b2d4e6f8a0c2d4e6f8b"
+    expiration-ms: 86400000
+  ingest:
+    api-key: "transcription-service-api-key-secure-12345"
 
 # ===================================================================
 # Logging — structured and readable during development

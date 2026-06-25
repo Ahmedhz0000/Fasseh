@@ -181,5 +181,6 @@ The application features a fully responsive, state-of-the-art **cyberpunk/sci-fi
 *   Glassmorphic frost panels (`backdrop-filter`) with glowing border highlights.
 *   **Theme Toggle**: Easily switch between **Dark Mode** (default) and **Light Mode** using the sun/moon icon in the navigation header.
 *   Persistent theme settings stored in the browser's `localStorage`.
-#   F a s s e h  
+#   F a s s e h 
+ 
  

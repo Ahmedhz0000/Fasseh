@@ -1,87 +1,161 @@
 """
-Audio capture module — records microphone input in chunks.
+Audio capture module — records local mic and remote audio in parallel.
 
-Architecture:
-    This module is responsible for ONE thing: capturing raw audio from the
-    system microphone and yielding it as numpy arrays. It knows nothing
-    about transcription, networking, or the backend.
+Host API Strategy (Windows):
+    PortAudio on Windows exposes the same physical device through multiple
+    host APIs: WDM-KS, MME, DirectSound, and WASAPI.
+    This module finds the VB-CABLE entry that belongs to MME or WASAPI
+    instead of letting PortAudio blindly default to WDM-KS.
 
-    The generator pattern (yield) lets main.py consume chunks in a simple
-    for-loop without managing threads or callbacks manually.
-
-Why sounddevice?
-    - Cross-platform (Windows, macOS, Linux) via PortAudio
-    - Simple blocking API perfect for our use case
-    - Returns numpy arrays that Faster-Whisper accepts directly
-    - No need for PyAudio (which has complex Windows build requirements)
+Dual-Stream Strategy:
+    Instead of using AI to separate speakers, we physically record two streams:
+    1. Local Mic -> Hardcoded to "Speaker 1"
+    2. Remote Cable -> Hardcoded to "Speaker 2"
 """
 
+import time
+import queue
+import threading
 import numpy as np
 import sounddevice as sd
+import scipy.signal as sps
+from math import gcd
 import config
+
+# Whisper requires 16 kHz audio.
+TARGET_SAMPLE_RATE = 16_000
+
+# Probe order: most VB-CABLE drivers accept 44100 or 48000.
+PROBE_RATES = [44_100, 48_000, 16_000, 22_050, 32_000]
+
+# Preferred host APIs in order. MME is the most permissive (shared mode).
+PREFERRED_HOST_APIS = ["MME", "Windows WASAPI", "Windows DirectSound"]
+
+
+def _find_shared_mode_device(name_fragment: str, is_input: bool = True) -> int | None:
+    """
+    Search all devices for one whose name contains `name_fragment` AND
+    whose host API is one of our preferred shared-mode APIs.
+    """
+    host_apis = sd.query_hostapis()
+    devices   = sd.query_devices()
+
+    api_name_map = {i: api["name"] for i, api in enumerate(host_apis)}
+
+    for preferred in PREFERRED_HOST_APIS:
+        for idx, dev in enumerate(devices):
+            if is_input and dev["max_input_channels"] < 1:
+                continue
+            api_name = api_name_map.get(dev["hostapi"], "")
+            if preferred.lower() in api_name.lower() and name_fragment.lower() in dev["name"].lower():
+                print(f"[Audio] Found '{dev['name']}' on '{api_name}' (index {idx}) — shared mode ✓")
+                return idx
+    return None
+
+
+def _detect_sample_rate(device_index: int) -> int:
+    """Probe the device with standard sample rates and return the first accepted."""
+    for rate in PROBE_RATES:
+        try:
+            sd.check_input_settings(device=device_index, samplerate=rate, channels=config.CHANNELS)
+            return rate
+        except Exception:
+            continue
+    print(f"[Audio] WARNING: No standard rate accepted for device {device_index}. Defaulting to 44100 Hz.")
+    return 44_100
+
+
+def _resample(audio: np.ndarray, orig_rate: int, target_rate: int) -> np.ndarray:
+    """Resample a 1-D float32 array from orig_rate to target_rate."""
+    if orig_rate == target_rate:
+        return audio
+    g    = gcd(target_rate, orig_rate)
+    up   = target_rate // g
+    down = orig_rate   // g
+    return sps.resample_poly(audio, up, down).astype(np.float32)
 
 
 def list_audio_devices():
-    """
-    Print all available audio input devices.
-    Useful for debugging when the microphone isn't detected.
-    Call this before starting capture to verify the correct device.
-    """
-    print("\n=== Available Audio Input Devices ===")
-    devices = sd.query_devices()
-    for i, device in enumerate(devices):
-        if device['max_input_channels'] > 0:
-            marker = " <<<< DEFAULT" if i == sd.default.device[0] else ""
-            print(f"  [{i}] {device['name']} (channels: {device['max_input_channels']}){marker}")
+    print("\n=== Available Input Devices ===")
+    host_apis = sd.query_hostapis()
+    for i, dev in enumerate(sd.query_devices()):
+        if dev["max_input_channels"] > 0:
+            api = host_apis[dev["hostapi"]]["name"]
+            print(f"  [{i}] {dev['name']}  |  {api}  (ch: {dev['max_input_channels']})")
     print()
 
 
-def capture_audio_chunks():
+def _record_stream_worker(device_idx: int, speaker_label: str, chunk_duration: int, out_queue: queue.Queue, stop_event: threading.Event):
     """
-    Generator that yields audio chunks from the default microphone.
+    Worker thread that records audio from a single device and puts chunks into a queue.
+    """
+    try:
+        capture_rate = _detect_sample_rate(device_idx)
+        print(f"[Audio] Thread started for {speaker_label} on device {device_idx} @ {capture_rate}Hz")
+        
+        frames = capture_rate * chunk_duration
+        
+        # We use a loop of sd.rec instead of an InputStream callback for simplicity and reliability with PortAudio
+        while not stop_event.is_set():
+            audio = sd.rec(
+                frames=frames,
+                samplerate=capture_rate,
+                channels=config.CHANNELS,
+                dtype="float32",
+                device=device_idx,
+            )
+            sd.wait()
+            
+            if stop_event.is_set():
+                break
 
-    Each chunk is a 1D numpy float32 array of length:
-        SAMPLE_RATE * CHUNK_DURATION (e.g., 16000 * 3 = 48000 samples)
+            chunk = audio.flatten() if audio.ndim > 1 else audio
+            chunk = _resample(chunk, capture_rate, TARGET_SAMPLE_RATE)
+            out_queue.put((chunk, speaker_label))
+            
+    except Exception as e:
+        print(f"[Audio] Error in {speaker_label} thread: {e}")
 
-    Yields:
-        np.ndarray: Audio samples as float32 in range [-1.0, 1.0]
 
-    Usage:
-        for chunk in capture_audio_chunks():
-            transcribe(chunk)
-
-    Why a generator?
-        - Memory efficient: only one chunk in memory at a time
-        - Clean control flow: main.py just iterates
-        - Easy to stop: break from the loop or Ctrl+C
+def capture_audio_chunks(chunk_duration: int = 3):
+    """
+    Generator that yields (audio_chunk, speaker_label) tuples by pulling
+    from two parallel recording threads (Local Mic and Remote Cable).
     """
     list_audio_devices()
 
-    print(f"[Audio] Recording from default microphone...")
-    print(f"[Audio] Sample rate: {config.SAMPLE_RATE} Hz")
-    print(f"[Audio] Chunk duration: {config.CHUNK_DURATION}s")
-    print(f"[Audio] Press Ctrl+C to stop.\n")
+    # 1. Resolve Local Mic
+    local_idx = config.LOCAL_AUDIO_DEVICE_INDEX
+    if local_idx == -1:
+        # Try to find a Realtek or default mic
+        found = _find_shared_mode_device("Realtek")
+        local_idx = found if found is not None else sd.default.device[0]
+        print(f"[Audio] Auto-selected Local Mic index: {local_idx}")
 
-    while True:
-        try:
-            # sd.rec() blocks for CHUNK_DURATION seconds, recording audio
-            # dtype='float32' gives us normalized [-1.0, 1.0] samples
-            # which is exactly what Faster-Whisper expects
-            audio = sd.rec(
-                frames=config.SAMPLE_RATE * config.CHUNK_DURATION,
-                samplerate=config.SAMPLE_RATE,
-                channels=config.CHANNELS,
-                dtype='float32'
-            )
-            # Wait for the recording to complete
-            sd.wait()
+    # 2. Resolve Remote Cable
+    remote_idx = config.REMOTE_AUDIO_DEVICE_INDEX
+    if remote_idx == -1:
+        found = _find_shared_mode_device("CABLE Output")
+        remote_idx = found if found is not None else sd.default.device[0]
+        print(f"[Audio] Auto-selected Remote Cable index: {remote_idx}")
 
-            # Flatten from (samples, 1) to (samples,) — Whisper expects 1D
-            yield audio.flatten()
+    # Start multi-threaded capture
+    chunk_queue = queue.Queue()
+    stop_event = threading.Event()
 
-        except KeyboardInterrupt:
-            print("\n[Audio] Recording stopped by user.")
-            break
-        except Exception as e:
-            print(f"[Audio] Error during recording: {e}")
-            break
+    t1 = threading.Thread(target=_record_stream_worker, args=(local_idx, "Speaker 1", chunk_duration, chunk_queue, stop_event))
+    t2 = threading.Thread(target=_record_stream_worker, args=(remote_idx, "Speaker 2", chunk_duration, chunk_queue, stop_event))
+    
+    t1.start()
+    t2.start()
+
+    try:
+        while True:
+            # Block until a chunk is ready from either thread
+            chunk, speaker_label = chunk_queue.get()
+            yield chunk, speaker_label
+    except GeneratorExit:
+        # Fired when the generator is closed (e.g., meeting stopped)
+        stop_event.set()
+        t1.join(timeout=2)
+        t2.join(timeout=2)

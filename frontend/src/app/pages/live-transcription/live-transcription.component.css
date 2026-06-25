@@ -351,6 +351,33 @@
   border-right: 8px solid var(--glass-border);
 }
 
+/* Chat Layout Formatting (Speaker 1 vs Speaker 2) */
+.chat-left {
+  align-self: flex-start;
+}
+
+.chat-right {
+  align-self: flex-end;
+}
+
+.chat-right .dialogue-meta {
+  flex-direction: row-reverse;
+  padding-left: 0;
+  padding-right: 12px;
+}
+
+.chat-right .dialogue-bubble {
+  border-radius: 18px 4px 18px 18px;
+  background: var(--bg-tertiary); /* slightly different background to distinguish */
+}
+
+.chat-right .dialogue-bubble::before {
+  left: auto;
+  right: -7px;
+  border-right: none;
+  border-left: 8px solid var(--glass-border);
+}
+
 .dialogue-text {
   font-size: 16px;
   color: var(--text-primary);
@@ -628,6 +655,117 @@
   margin-left: auto;
 }
 
+/* Transcription Configuration Settings Row */
+.dashboard-settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border-top: 1px solid var(--glass-border);
+  padding-top: 16px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.settings-group {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.python-service-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.service-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: all 0.3s ease;
+}
+
+.service-status-badge.online {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: var(--color-success);
+}
+
+.service-status-badge.offline {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--color-danger);
+}
+
+.service-status-badge .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.service-status-badge.online .status-dot {
+  background-color: var(--color-success);
+  box-shadow: 0 0 6px var(--color-success);
+}
+
+.service-status-badge.offline .status-dot {
+  background-color: var(--color-danger);
+  box-shadow: 0 0 6px var(--color-danger);
+}
+
+.warning-notice {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  color: #f59e0b !important;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.success-notice {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: var(--color-success) !important;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.animate-pulse {
+  animation: notice-pulse 2s infinite;
+}
+
+@keyframes notice-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @media (max-width: 992px) {
   .dashboard-top {
     flex-direction: column;
@@ -652,6 +790,26 @@
     justify-content: flex-end;
     width: 100%;
     flex-wrap: wrap;
+  }
+  .dashboard-settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
+  }
+  .settings-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+  }
+  .setting-item {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .python-service-status {
+    width: 100%;
+    justify-content: space-between;
   }
   .transcript-stopped {
     flex-direction: column;

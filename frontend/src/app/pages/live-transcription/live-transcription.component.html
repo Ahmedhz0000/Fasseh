@@ -33,8 +33,8 @@
       <div class="action-group">
         <label for="meetingSelect" class="control-label-text">Select Active Meeting:</label>
         <select id="meetingSelect" class="form-select glass-input" [ngModel]="meetingId" (ngModelChange)="changeMeeting($event)" [disabled]="isEnding">
-          <option value="demo-meeting-1">demo-meeting-1 (Demo Default)</option>
-          <option *ngFor="let m of availableMeetings" [value]="m.id">{{ m.title }} (ID: {{ m.id }})</option>
+          <option value="1">Weekly Engineering Sync-Up (Demo Default)</option>
+          <option *ngFor="let m of availableMeetings" [value]="m.id" [hidden]="m.id === 1">{{ m.title }} (ID: {{ m.id }})</option>
         </select>
       </div>
 
@@ -53,18 +53,52 @@
           <i class="fa-solid fa-circle rec-dot-icon"></i> Start Recording
         </button>
 
-        <!-- Stop Recording Button -->
-        <button class="btn btn-stop" *ngIf="isRecording" (click)="stopRecording()" [disabled]="isEnding" title="Stop recording (transcript is preserved)">
-          <i class="fa-solid fa-stop"></i> Stop Recording
-        </button>
-
         <button class="btn btn-secondary" (click)="insertMockSubtitle()" [disabled]="isEnding || !isRecording" title="Inject mock transcription segment">
           <i class="fa-solid fa-vial"></i> Inject Mock
         </button>
-        <button class="btn btn-danger" (click)="endActiveMeeting()" [disabled]="isEnding || !isRecording">
+        <button class="btn btn-primary" (click)="endCurrentSession()" [disabled]="isEnding || !isRecording">
           <i class="fa-solid" [class.fa-stop]="!isEnding" [class.fa-spinner]="isEnding" [class.fa-spin]="isEnding"></i>
-          {{ isEnding ? 'Summarizing...' : 'End Session' }}
+          {{ isEnding ? 'Summarizing...' : 'End & Save Session' }}
         </button>
+      </div>
+    </div>
+
+    <!-- Transcription Configuration Settings Row -->
+    <div class="dashboard-settings-row">
+      <div class="settings-group">
+        <div class="setting-item">
+          <label for="languageSelect" class="control-label-text">
+            <i class="fa-solid fa-language"></i> Language:
+          </label>
+          <select id="languageSelect" class="form-select glass-input" [(ngModel)]="selectedLanguage" [disabled]="isRecording || isEnding">
+            <option value="auto">Auto-Detect Language</option>
+            <option value="en">English</option>
+            <option value="ar">Arabic (العربية)</option>
+            <option value="fr">French (Français)</option>
+            <option value="es">Spanish (Español)</option>
+            <option value="de">German (Deutsch)</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <label for="chunkDurationSelect" class="control-label-text">
+            <i class="fa-solid fa-gauge-high"></i> Speed / Accuracy:
+          </label>
+          <select id="chunkDurationSelect" class="form-select glass-input" [(ngModel)]="selectedChunkDuration" [disabled]="isRecording || isEnding">
+            <option [value]="2">Fast / Low Latency (2s chunks)</option>
+            <option [value]="3">Balanced Speed & Accuracy (3s chunks)</option>
+            <option [value]="5">Maximum Accuracy (5s chunks)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Live Python Service Status Indicator -->
+      <div class="python-service-status">
+        <span class="control-label-text">Python Service:</span>
+        <span class="service-status-badge" [class.online]="pythonServiceOnline" [class.offline]="!pythonServiceOnline">
+          <span class="status-dot"></span>
+          {{ pythonServiceOnline ? 'Online' : 'Offline' }}
+        </span>
       </div>
     </div>
   </section>
@@ -82,8 +116,12 @@
         </div>
         <h3>Ready to Begin</h3>
         <p>Click <strong>Start Recording</strong> to connect to the transcription pipeline and begin capturing live audio.</p>
-        <p class="micro-notice" *ngIf="meetingId === 'demo-meeting-1'">Using Demo Default channel. Run your Python service with: <code class="code-highlight">python main.py --meeting-id 1</code></p>
-        <p class="micro-notice" *ngIf="meetingId !== 'demo-meeting-1'">Using Custom Channel: {{ meetingTitle }} (ID: {{ meetingId }}). Run your Python service with: <code class="code-highlight">python main.py --meeting-id {{ meetingId }}</code></p>
+        <p class="micro-notice warning-notice" *ngIf="!pythonServiceOnline">
+          <i class="fa-solid fa-triangle-exclamation animate-pulse"></i> <strong>Warning:</strong> The Python background service is offline. Run <code class="code-highlight">python main.py</code> in the <code class="code-highlight">python-service</code> directory to enable live transcription.
+        </p>
+        <p class="micro-notice success-notice" *ngIf="pythonServiceOnline">
+          <i class="fa-solid fa-circle-check"></i> Python transcription service is connected and ready.
+        </p>
       </div>
 
       <!-- Recording Active — Waiting for speech -->
@@ -96,7 +134,9 @@
         </div>
         <h3>Listening for speech...</h3>
         <p>Recording is active. Speak clearly into your microphone. Transcription segments will appear here in real-time.</p>
-        <p class="micro-notice">Ensure your Python service is running: <code class="code-highlight">python main.py --meeting-id {{ meetingId === 'demo-meeting-1' ? '1' : meetingId }}</code></p>
+        <p class="micro-notice warning-notice" *ngIf="!pythonServiceOnline">
+          <i class="fa-solid fa-triangle-exclamation"></i> <strong>Warning:</strong> The Python service appears to be offline. Make sure <code class="code-highlight">python main.py</code> is running.
+        </p>
       </div>
 
 
@@ -110,7 +150,8 @@
 
       <!-- Live Dialogue List -->
       <div class="dialogue-list" *ngIf="transcriptLines.length > 0">
-        <div class="dialogue-bubble-wrapper animate-bubble" *ngFor="let line of transcriptLines; let i = index">
+        <div class="dialogue-bubble-wrapper animate-bubble" *ngFor="let line of transcriptLines; let i = index"
+             [ngClass]="{'chat-left': line.speaker === 'Speaker 1', 'chat-right': line.speaker === 'Speaker 2'}">
           
           <div class="dialogue-meta">
             <span class="speaker-tag">

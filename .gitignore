@@ -49,3 +49,9 @@ logs/
 .env
 .env.local
 .env.production
+# Project‑specific ignored files
+/miniconda_installer*.exe
+/.idea/
+/.vscode/
+python-service/convert_logo.py
+

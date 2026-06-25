@@ -45,9 +45,14 @@
           <span class="pulse-dot" *ngIf="meeting.status === 'ACTIVE'"></span>
           {{ meeting.status === 'ACTIVE' ? 'Active Stream' : 'Archived' }}
         </span>
-        <span class="session-id">
-          <i class="fa-solid fa-hashtag"></i> {{ meeting.id }}
-        </span>
+        <div class="header-actions">
+          <span class="session-id">
+            <i class="fa-solid fa-hashtag"></i> {{ meeting.id }}
+          </span>
+          <button class="btn-delete-icon" (click)="deleteMeeting(meeting.id!)" title="Delete Session">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
       </div>
 
       <div class="card-body">

@@ -21,22 +21,16 @@ Model loading strategy:
 
 from faster_whisper import WhisperModel
 import config
+import requests
+import string
+from datetime import datetime, timezone
 
-
-# Module-level model instance — loaded once, reused across calls
+# Module-level model instances — loaded once, reused across calls
 _model = None
-
 
 def get_model():
     """
     Lazy-load the Faster-Whisper model (singleton pattern).
-
-    The model is loaded on first call and cached for subsequent calls.
-    This avoids re-loading the model for every audio chunk (which would
-    take seconds each time).
-
-    Returns:
-        WhisperModel: The loaded transcription model
     """
     global _model
     if _model is None:
@@ -54,63 +48,64 @@ def get_model():
     return _model
 
 
-def transcribe_chunk(audio_chunk):
-    """
-    Transcribe a single audio chunk using Faster-Whisper.
-
-    Args:
-        audio_chunk (np.ndarray): 1D float32 audio array from audio_capture.py
-
-    Returns:
-        dict or None: Transcription result with fields:
-            - text (str): The transcribed text
-            - language (str): Detected language code (e.g., "en", "fr")
-            - confidence (float): Average confidence score (0.0 - 1.0)
-            Returns None if no speech was detected in the chunk.
-
-    How it works:
-        1. Faster-Whisper processes the audio array directly (no temp files)
-        2. Auto-detects the language (unless config.LANGUAGE is set)
-        3. Returns segments with timestamps and confidence scores
-        4. We concatenate all segments into a single text string
-    """
+def transcribe_chunk(audio_chunk, speaker_label: str, language=None, meeting_id: str = None):
     model = get_model()
 
     # Transcribe the audio chunk
-    # - language=None enables auto-detection
-    # - beam_size controls accuracy vs speed tradeoff
-    # - vad_filter=True skips silent portions (reduces hallucinations)
     segments, info = model.transcribe(
         audio_chunk,
-        language=config.LANGUAGE,
+        language=language if language is not None else config.LANGUAGE,
         beam_size=config.BEAM_SIZE,
-        vad_filter=True,          # Voice Activity Detection — skips silence
+        vad_filter=True,
         vad_parameters=dict(
-            min_silence_duration_ms=800,  # Minimum silence to trigger VAD
+            min_silence_duration_ms=500,
+            speech_pad_ms=200,
         ),
     )
 
-    # Collect all segments into a single text
+    # Helper to push a single segment to the Spring Boot backend
+    def _push_segment(seg_text: str, seg_conf: float, seg_lang: str, seg_speaker: str):
+        if meeting_id:
+            payload = {
+                "meetingId": meeting_id,
+                "text": seg_text,
+                "speaker": seg_speaker,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "language": seg_lang,
+                "confidence": seg_conf,
+            }
+            headers = {"X-API-Key": config.API_KEY}
+            try:
+                requests.post(config.BACKEND_URL, json=payload, headers=headers, timeout=5)
+            except Exception:
+                pass
+
     full_text = ""
     total_confidence = 0.0
     segment_count = 0
 
     for segment in segments:
+        # Discard segments that are empty or consist ONLY of punctuation
+        cleaned_text = segment.text.translate(str.maketrans('', '', string.punctuation)).strip()
+        if not cleaned_text:
+            continue
+            
+        seg_conf = round(max(0.0, min(1.0, 1.0 + segment.avg_logprob)), 3)
+        
+        # Push the segment using the hardware-determined speaker label
+        _push_segment(segment.text, seg_conf, info.language, speaker_label)
+        
         full_text += segment.text
         total_confidence += segment.avg_logprob
         segment_count += 1
 
-    # Skip empty results (silence, noise, no speech detected)
     text = full_text.strip()
     if not text:
         return None
 
-    # Convert log probability to a 0-1 confidence score
-    # avg_logprob is typically between -1.0 (low confidence) and 0.0 (high confidence)
     avg_confidence = 0.0
     if segment_count > 0:
         avg_logprob = total_confidence / segment_count
-        # Normalize: -1.0 → 0.0, 0.0 → 1.0
         avg_confidence = round(max(0.0, min(1.0, 1.0 + avg_logprob)), 3)
 
     return {

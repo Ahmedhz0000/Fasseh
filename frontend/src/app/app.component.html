@@ -3,13 +3,8 @@
   <header class="app-header glass-panel" *ngIf="authService.currentUser$ | async as user">
     <div class="header-content">
       <div class="logo-area">
-        <div class="logo-icon-container">
-          <i class="fa-solid fa-microphone-lines logo-icon"></i>
-        </div>
-        <div class="logo-text">
-          <span class="logo-main">Fasseh</span>
-          <span class="logo-sub">فصيح</span>
-        </div>
+          <img [src]="isDarkMode ? 'assets/logo-icon.png' : 'assets/faseeh_logo_dark2.png'" alt="Faseeh Logo Icon" class="brand-logo-icon" />
+        <img [src]="isDarkMode ? 'assets/logo-text.png' : 'assets/faseeh_logo_dark1.png'" alt="Faseeh | فصيح" class="brand-logo-text" />
       </div>
       
       <nav class="nav-links">
@@ -42,4 +37,9 @@
   <main class="main-content">
     <router-outlet></router-outlet>
   </main>
+
+  <!-- Global Copyright Footer -->
+  <footer class="app-footer">
+    <p>&copy; 2026 Ahmed Hamza. All rights reserved.</p>
+  </footer>
 </div>

@@ -152,15 +152,31 @@ public class SummaryService {
 
         Summary summary = Summary.builder()
                 .meeting(meeting)
-                .summaryText(parsedSummary.getSummary())
-                .keyDecisions(parsedSummary.getDecisions())
-                .actionItems(parsedSummary.getAction_items())
-                .risks(parsedSummary.getRisks())
-                .nextSteps(parsedSummary.getNext_steps())
+                .summaryText(extractText(parsedSummary.getSummary()).replace("• ", "")) // summary shouldn't have bullets usually
+                .keyDecisions(extractText(parsedSummary.getDecisions()))
+                .actionItems(extractText(parsedSummary.getAction_items()))
+                .risks(extractText(parsedSummary.getRisks()))
+                .nextSteps(extractText(parsedSummary.getNext_steps()))
                 .generatedAt(Instant.now())
                 .build();
 
         return summaryRepository.save(summary);
+    }
+
+    private String extractText(com.fasterxml.jackson.databind.JsonNode node) {
+        if (node == null || node.isNull()) return "";
+        if (node.isArray()) {
+            java.util.List<String> items = new java.util.ArrayList<>();
+            for (com.fasterxml.jackson.databind.JsonNode n : node) {
+                String text = n.asText().trim();
+                if (!text.startsWith("•") && !text.startsWith("-")) {
+                    text = "• " + text;
+                }
+                items.add(text);
+            }
+            return String.join("\n", items);
+        }
+        return node.asText();
     }
 
     private String sanitizeJsonString(String jsonStr) {
@@ -189,86 +205,134 @@ public class SummaryService {
      * Fallback method to generate a high-quality simulated summary by analyzing keywords in the transcript.
      */
     private Summary generateFallbackSummary(Meeting meeting, List<TranscriptLine> lines) {
-        log.info("Generating keyword-based fallback summary for meeting: {}", meeting.getTitle());
+        log.info("Generating dynamic heuristic summary for meeting: {} with {} lines", meeting.getTitle(), lines.size());
         
-        String joinedText = lines.stream()
-                .map(l -> l.getText().toLowerCase())
-                .collect(Collectors.joining(" "));
+        List<String> speakers = lines.stream()
+                .map(l -> l.getSpeaker() != null ? l.getSpeaker() : "Speaker")
+                .distinct()
+                .collect(Collectors.toList());
 
+        List<String> decisions = new java.util.ArrayList<>();
+        List<String> actionItems = new java.util.ArrayList<>();
+        List<String> risks = new java.util.ArrayList<>();
+        List<String> nextSteps = new java.util.ArrayList<>();
+
+        // Bilingual keywords
+        String[] decisionKeywords = {"agree", "agreed", "decide", "decided", "approve", "approved", "confirm", "confirmed", "conclude", "concluded", "settle", "settled", "resolved", "resolves", "اتفق", "قرر", "وافق", "اعتمد", "أكد", "تأكيد"};
+        String[] actionKeywords = {"will do", "will write", "will create", "will check", "will investigate", "action item", "todo", "task", "assign", "responsible", "needs to", "fix", "update", "implement", "سأقوم", "سيفعل", "مهمة", "تعديل", "تحديث", "تصحيح", "يجب أن", "مطلوب"};
+        String[] riskKeywords = {"risk", "issue", "problem", "blocker", "concern", "worry", "afraid", "fail", "slow", "danger", "warning", "difficult", "error", "bug", "مشكلة", "خطر", "صعوبة", "خطأ", "بطء", "تأخير", "تخوف", "عائق"};
+        String[] nextStepKeywords = {"next step", "next steps", "moving forward", "after this", "then we will", "later we will", "tomorrow", "next week", "following up", "الخطوة القادمة", "الخطوات القادمة", "لاحقاً", "غداً", "الأسبوع القادم", "متابعة"};
+
+        for (TranscriptLine line : lines) {
+            String speaker = line.getSpeaker() != null ? line.getSpeaker() : "Speaker";
+            String text = line.getText();
+            if (text == null || text.trim().isEmpty()) {
+                continue;
+            }
+
+            // Split line into sentences
+            String[] sentences = text.split("(?<=[.!?؟])\\s+");
+            for (String sentence : sentences) {
+                sentence = sentence.trim();
+                if (sentence.isEmpty()) {
+                    continue;
+                }
+
+                String lowerSentence = sentence.toLowerCase();
+
+                // Check decisions
+                if (containsAny(lowerSentence, decisionKeywords)) {
+                    decisions.add("• " + speaker + ": \"" + sentence + "\"");
+                }
+                
+                // Check action items
+                if (containsAny(lowerSentence, actionKeywords)) {
+                    actionItems.add("• " + speaker + ": \"" + sentence + "\"");
+                }
+
+                // Check risks
+                if (containsAny(lowerSentence, riskKeywords)) {
+                    risks.add("• " + speaker + ": \"" + sentence + "\"");
+                }
+
+                // Check next steps
+                if (containsAny(lowerSentence, nextStepKeywords)) {
+                    nextSteps.add("• " + speaker + ": \"" + sentence + "\"");
+                }
+            }
+        }
+
+        // Build summaryText paragraph dynamically
         StringBuilder summaryText = new StringBuilder();
-        StringBuilder decisions = new StringBuilder();
-        StringBuilder actionItems = new StringBuilder();
-        StringBuilder risks = new StringBuilder();
-        StringBuilder nextSteps = new StringBuilder();
+        summaryText.append("This meeting session titled '").append(meeting.getTitle()).append("' was conducted with ");
+        if (speakers.isEmpty()) {
+            summaryText.append("participants");
+        } else {
+            summaryText.append(String.join(", ", speakers));
+        }
+        summaryText.append(". The session recorded ").append(lines.size()).append(" live transcript segment(s). ");
 
-        // General intro
-        summaryText.append("During the session titled '").append(meeting.getTitle()).append("', the team discussed progress on the meeting transcription application. ");
+        // Extract a few long/substantive lines to form a basic narrative
+        List<String> keyPhrases = lines.stream()
+                .map(TranscriptLine::getText)
+                .filter(t -> t != null && t.trim().length() > 20)
+                .limit(3)
+                .collect(Collectors.toList());
 
-        boolean hasAudio = joinedText.contains("whisper") || joinedText.contains("faster-whisper") || joinedText.contains("audio") || joinedText.contains("microphone") || joinedText.contains("sound");
-        boolean hasDb = joinedText.contains("database") || joinedText.contains("flyway") || joinedText.contains("postgres") || joinedText.contains("sql") || joinedText.contains("migration") || joinedText.contains("schema");
-        boolean hasAuth = joinedText.contains("auth") || joinedText.contains("jwt") || joinedText.contains("security") || joinedText.contains("login") || joinedText.contains("token");
-        boolean hasUi = joinedText.contains("frontend") || joinedText.contains("angular") || joinedText.contains("css") || joinedText.contains("ui") || joinedText.contains("routes") || joinedText.contains("view");
-        boolean hasAi = joinedText.contains("ollama") || joinedText.contains("summary") || joinedText.contains("ai") || joinedText.contains("llm");
-
-        // Decisions
-        decisions.append("• Confirmed the core system roadmap from real-time capture to AI-driven insights.\n");
-        if (hasAudio) {
-            summaryText.append("The primary focus was on configuring live audio capture and validating Faster-Whisper base model latency. ");
-            decisions.append("• Selected local Faster-Whisper 'base' model with int8 quantization for optimal CPU-only latency.\n");
-            actionItems.append("• Tech Lead to investigate audio chunk overlap configuration to prevent sentence truncation.\n");
-            risks.append("• High CPU load on host systems when running Faster-Whisper alongside other software.\n");
-            nextSteps.append("• Test live transcription on various host hardware types.\n");
-        }
-        if (hasDb) {
-            summaryText.append("Database persistence layers and schema migration strategies using Flyway were evaluated. ");
-            decisions.append("• Agreed to utilize PostgreSQL for production persistence and version migrations via Flyway.\n");
-            actionItems.append("• DB Engineer to verify schema indexes on meeting transcripts for faster historical queries.\n");
-            risks.append("• Schema locks or migration failures on production databases during rapid updates.\n");
-            nextSteps.append("• Deploy flyway migrations V1 to V4 on the staging environment.\n");
-        }
-        if (hasAuth) {
-            summaryText.append("Security requirements for REST API protection and user authentication were scoped out. ");
-            decisions.append("• Approved stateless JWT authorization to protect meeting and summary endpoints.\n");
-            actionItems.append("• Security Engineer to implement Spring Security config and secure the /api/ingest routes.\n");
-            risks.append("• Storing sensitive transcriptions requires strict user authentication controls.\n");
-            nextSteps.append("• Set up JWT signing keys and user registration flows.\n");
-        }
-        if (hasUi) {
-            summaryText.append("UI styling, interactive feedback, and multi-page routing in Angular were addressed. ");
-            decisions.append("• Standardized CSS variables for custom themes (deep dark space) and glassmorphism styling.\n");
-            actionItems.append("• Frontend Developer to clean up routing logic and add smooth transition animations.\n");
-            risks.append("• Responsiveness challenges on small screens and tablet layouts.\n");
-            nextSteps.append("• Optimize the CSS styling of transcript bubbles for mobile viewports.\n");
-        }
-        if (hasAi) {
-            summaryText.append("We discussed local LLM integration through Ollama for post-meeting summary automation. ");
-            decisions.append("• Agreed to interface with Ollama locally using a structured JSON prompt.\n");
-            actionItems.append("• AI Engineer to refine prompt template for summary generation to increase structure stability.\n");
-            risks.append("• Local Ollama response times can exceed standard HTTP timeout limits on slower systems.\n");
-            nextSteps.append("• Benchmarking llama3 response latency on local development machines.\n");
+        if (!keyPhrases.isEmpty()) {
+            summaryText.append("During the discussion, the key topics mentioned were: ");
+            for (int i = 0; i < keyPhrases.size(); i++) {
+                String phrase = keyPhrases.get(i).trim();
+                // Strip trailing punctuation
+                if (phrase.endsWith(".") || phrase.endsWith("?") || phrase.endsWith("!") || phrase.endsWith("؟")) {
+                    phrase = phrase.substring(0, phrase.length() - 1);
+                }
+                summaryText.append("\"").append(phrase).append("\"");
+                if (i < keyPhrases.size() - 1) {
+                    summaryText.append(", and ");
+                }
+            }
+            summaryText.append(". ");
+        } else {
+            summaryText.append("The participants discussed general project topics and coordinated action items. ");
         }
 
-        // Generic fallback values if no keywords matched
-        if (decisions.length() == 0 || !hasAudio && !hasDb && !hasAuth && !hasUi && !hasAi) {
-            summaryText.append("The discussion covered basic project setup, component modularization, and coordination for integration testing.");
-            decisions.append("• Approved the integration testing plan for the core WebSocket connection.\n");
-            decisions.append("• Confirmed default meeting metadata parameters.\n");
-            actionItems.append("• All developers to execute local verification checklist.\n");
-            risks.append("• General integration challenges when bringing up multiple microservices locally.\n");
-            nextSteps.append("• Run end-to-end local startup verification.\n");
+        summaryText.append("The system analyzed the discussion points dynamically to compile the meeting intelligence report below.");
+
+        // Fallbacks for empty categories
+        if (decisions.isEmpty()) {
+            decisions.add("• Discussed the main goals of the meeting session: \"" + meeting.getTitle() + "\".");
+        }
+        if (actionItems.isEmpty()) {
+            actionItems.add("• Follow up on the topics discussed in the session.");
+        }
+        if (risks.isEmpty()) {
+            risks.add("• No major risks or blockers were explicitly mentioned during the session.");
+        }
+        if (nextSteps.isEmpty()) {
+            nextSteps.add("• Continue development and implementation based on the session discussion.");
         }
 
         Summary summary = Summary.builder()
                 .meeting(meeting)
                 .summaryText(summaryText.toString())
-                .keyDecisions(decisions.toString())
-                .actionItems(actionItems.toString())
-                .risks(risks.toString())
-                .nextSteps(nextSteps.toString())
+                .keyDecisions(String.join("\n", decisions))
+                .actionItems(String.join("\n", actionItems))
+                .risks(String.join("\n", risks))
+                .nextSteps(String.join("\n", nextSteps))
                 .generatedAt(Instant.now())
                 .build();
 
         return summaryRepository.save(summary);
+    }
+
+    private boolean containsAny(String text, String[] keywords) {
+        for (String keyword : keywords) {
+            if (text.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Data
@@ -284,10 +348,10 @@ public class SummaryService {
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class InnerSummaryJson {
-        private String summary;
-        private String decisions;
-        private String action_items;
-        private String risks;
-        private String next_steps;
+        private com.fasterxml.jackson.databind.JsonNode summary;
+        private com.fasterxml.jackson.databind.JsonNode decisions;
+        private com.fasterxml.jackson.databind.JsonNode action_items;
+        private com.fasterxml.jackson.databind.JsonNode risks;
+        private com.fasterxml.jackson.databind.JsonNode next_steps;
     }
 }

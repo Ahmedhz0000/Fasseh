@@ -2,8 +2,17 @@
 # Install with: pip install -r requirements.txt
 
 # Faster-Whisper — CTranslate2-based Whisper implementation
-faster-whisper==1.1.0
+faster-whisper>=1.1.0
 
+# Torch with CUDA (the latest compatible wheel for your Python & CUDA version)
+# Pip will automatically select the right wheel from the official PyTorch index.
+# If you need a specific CUDA build (e.g., cu124), you can install it manually:
+#   pip install torch==2.4.0+cu124 -f https://download.pytorch.org/whl/cu124/torch_stable.html
+# Torch with CUDA (choose the wheel that matches your driver’s CUDA version)
+# Example for CUDA 12.4 (most recent drivers). Adjust if your driver reports a different version.
+#   pip install torch==2.4.0+cu124 -f https://download.pytorch.org/whl/cu124/torch_stable.html
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.12.0+cu130
 # Audio capture from microphone
 sounddevice>=0.5.1
 
@@ -12,3 +21,13 @@ numpy>=2.2.0
 
 # HTTP client
 requests>=2.32.3
+
+# FastAPI — REST API server for Angular ↔ Python communication
+fastapi>=0.111.0
+
+# Uvicorn — ASGI server to run FastAPI
+uvicorn[standard]>=0.30.0
+
+# Speaker Diarization
+pyannote.audio>=3.1.1
+python-dotenv>=1.0.1

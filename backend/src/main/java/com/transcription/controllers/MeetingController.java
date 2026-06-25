@@ -153,4 +153,17 @@ public class MeetingController {
                 .generatedAt(summary.getGeneratedAt())
                 .build();
     }
+
+    /**
+     * DELETE /api/meetings/{id}
+     * Delete a meeting session and its associated data.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMeeting(@PathVariable Long id) {
+        if (meetingService.deleteMeeting(id)) {
+            return ResponseEntity.noContent().build();
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
 }

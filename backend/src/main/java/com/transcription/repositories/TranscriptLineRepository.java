@@ -13,4 +13,5 @@ import java.util.List;
 @Repository
 public interface TranscriptLineRepository extends JpaRepository<TranscriptLine, Long> {
     List<TranscriptLine> findByMeetingIdOrderByTimestampAsc(Long meetingId);
+    void deleteByMeetingId(Long meetingId);
 }

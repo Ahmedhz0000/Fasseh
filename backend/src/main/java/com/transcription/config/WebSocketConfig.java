@@ -38,7 +38,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*")   // refined to specific origins in production
+                .setAllowedOriginPatterns(allowedOrigins)
                 .withSockJS();                    // enable SockJS fallback transport
     }
 

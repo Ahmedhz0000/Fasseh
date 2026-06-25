@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MeetingService } from '../../services/meeting.service';
@@ -13,7 +13,7 @@ import { Summary } from '../../models/summary.model';
   templateUrl: './meeting-details.component.html',
   styleUrl: './meeting-details.component.css'
 })
-export class MeetingDetailsComponent implements OnInit {
+export class MeetingDetailsComponent implements OnInit, OnDestroy {
   @Input() id!: string; // Route parameter bound via input binding
 
   meeting?: Meeting;
@@ -31,7 +31,15 @@ export class MeetingDetailsComponent implements OnInit {
   errorMsg = '';
   summaryError = false;
 
+  private summaryPollingInterval: any;
+
   constructor(private meetingService: MeetingService) {}
+
+  ngOnDestroy(): void {
+    if (this.summaryPollingInterval) {
+      clearInterval(this.summaryPollingInterval);
+    }
+  }
 
   ngOnInit(): void {
     if (this.id) {
@@ -82,17 +90,42 @@ export class MeetingDetailsComponent implements OnInit {
       }
     });
 
-    // Load AI Summary
+    // Start polling for AI Summary
+    this.pollSummary();
+  }
+
+  pollSummary(): void {
     this.meetingService.getSummary(this.id).subscribe({
       next: (sum) => {
         this.summary = sum;
         this.isLoadingSummary = false;
         this.summaryError = false;
+        
+        // Clear the polling interval if it exists
+        if (this.summaryPollingInterval) {
+          clearInterval(this.summaryPollingInterval);
+          this.summaryPollingInterval = null;
+        }
       },
       error: (err) => {
-        console.warn('[MeetingDetails] Summary not found or error loading summary', err);
-        this.isLoadingSummary = false;
-        this.summaryError = true; // Signals summary is not yet generated
+        console.warn('[MeetingDetails] Summary not found. Retrying in 3 seconds...', err);
+        
+        // If the meeting is still active, show the error state immediately.
+        // If the meeting is completed, keep the loading spinner running while we poll.
+        if (this.meeting && this.meeting.status === 'ACTIVE') {
+          this.isLoadingSummary = false;
+          this.summaryError = true;
+        } else {
+          // Meeting is completed, but summary isn't ready. Keep loading state and poll.
+          this.isLoadingSummary = true;
+          this.summaryError = false;
+          
+          if (!this.summaryPollingInterval) {
+            this.summaryPollingInterval = setInterval(() => {
+              this.pollSummary();
+            }, 3000);
+          }
+        }
       }
     });
   }

@@ -58,6 +58,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-transcription_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-transcription}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-transcription_secret}
+      APP_OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy

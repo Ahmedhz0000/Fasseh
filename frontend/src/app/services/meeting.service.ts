@@ -38,7 +38,14 @@ export class MeetingService {
     return this.http.post<Meeting>(this.apiUrl, { title });
   }
 
+  deleteMeeting(id: number | string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
   ingestTranscriptLine(line: TranscriptLine): Observable<string> {
-    return this.http.post(`${environment.apiUrl}/ingest/transcript`, line, { responseType: 'text' });
+    return this.http.post(`${environment.apiUrl}/ingest/transcript`, line, {
+      headers: { 'X-API-Key': 'transcription-service-api-key-secure-12345' },
+      responseType: 'text'
+    });
   }
 }
